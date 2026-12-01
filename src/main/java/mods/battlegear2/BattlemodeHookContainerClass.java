@@ -1,5 +1,6 @@
 package mods.battlegear2;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.entity.Entity;
@@ -17,6 +18,7 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
@@ -401,7 +403,9 @@ public final class BattlemodeHookContainerClass {
      */
     @SubscribeEvent
     public void onDrop(LivingDropsEvent event) {
-        if (!BaseEnchantment.bowLoot.isPresent() || event.drops.isEmpty() || !event.source.isProjectile()) {
+        if (event instanceof PlayerDropsEvent || !BaseEnchantment.bowLoot.isPresent()
+                || event.drops.isEmpty()
+                || !event.source.isProjectile()) {
             return;
         }
         final Entity killer = event.source.getEntity();
@@ -422,17 +426,42 @@ public final class BattlemodeHookContainerClass {
     }
 
     /**
-     * The "bow loot" enchantment effect: Adds to each stack size the enchantment level
+     * The "bow loot" enchantment effect: Multiplies each drop's stack size by the enchantment level + 1 (level capped
+     * at 63), splitting into extra stacks past the max stack size
      *
      * @param lvl   the "bow loot" enchantment level
      * @param drops to add drops to
      */
     private static void addLootFromEnchant(int lvl, List<EntityItem> drops) {
-        for (final EntityItem items : drops) {
-            final ItemStack drop = items.getEntityItem();
-            if (drop != null && drop.getMaxStackSize() >= drop.stackSize + lvl) {
-                drop.stackSize += lvl;
+        final int maxLevel = 63;
+        final int multiplier = Math.min(lvl, maxLevel) + 1;
+        List<EntityItem> extraDrops = null;
+        for (final EntityItem item : drops) {
+            final ItemStack drop = item.getEntityItem();
+            if (drop == null || !drop.isStackable()) {
+                continue;
             }
+            final int maxStackSize = drop.getMaxStackSize();
+            int remaining = drop.stackSize * multiplier;
+            drop.stackSize = Math.min(remaining, maxStackSize);
+            remaining -= drop.stackSize;
+            while (remaining > 0) {
+                final ItemStack extraDrop = drop.copy();
+                extraDrop.stackSize = Math.min(remaining, maxStackSize);
+                remaining -= extraDrop.stackSize;
+                final EntityItem extraItem = new EntityItem(item.worldObj, item.posX, item.posY, item.posZ, extraDrop);
+                extraItem.motionX = item.motionX;
+                extraItem.motionY = item.motionY;
+                extraItem.motionZ = item.motionZ;
+                extraItem.delayBeforeCanPickup = item.delayBeforeCanPickup;
+                if (extraDrops == null) {
+                    extraDrops = new ArrayList<>();
+                }
+                extraDrops.add(extraItem);
+            }
+        }
+        if (extraDrops != null) {
+            drops.addAll(extraDrops);
         }
     }
 }
