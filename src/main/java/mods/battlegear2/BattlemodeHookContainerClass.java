@@ -401,38 +401,38 @@ public final class BattlemodeHookContainerClass {
      */
     @SubscribeEvent
     public void onDrop(LivingDropsEvent event) {
-        if (BaseEnchantment.bowLoot.isPresent() && event.source.isProjectile()
-                && event.source.getEntity() instanceof EntityLivingBase) {
-            ItemStack stack = ((EntityLivingBase) event.source.getEntity()).getHeldItem();
-            if (!addLootFromEnchant(stack, event.drops) && event.recentlyHit
-                    && event.source.getEntity() instanceof IBattlePlayer
-                    && !isFake(event.source.getEntity())) {
-                EntityPlayer player = (EntityPlayer) event.source.getEntity();
-                stack = BackhandUtils.getOffhandItem(player);
-                addLootFromEnchant(stack, event.drops);
-            }
+        if (!BaseEnchantment.bowLoot.isPresent() || event.drops.isEmpty() || !event.source.isProjectile()) {
+            return;
         }
+        final Entity killer = event.source.getEntity();
+        if (!(killer instanceof EntityLivingBase)) {
+            return;
+        }
+        int lvl = getBowLootEnchLevel(((EntityLivingBase) killer).getHeldItem());
+        if (lvl <= 0 && event.recentlyHit && killer instanceof IBattlePlayer && !isFake(killer)) {
+            lvl = getBowLootEnchLevel(BackhandUtils.getOffhandItem((EntityPlayer) killer));
+        }
+        if (lvl > 0) {
+            addLootFromEnchant(lvl, event.drops);
+        }
+    }
+
+    private static int getBowLootEnchLevel(ItemStack stack) {
+        return EnchantmentHelper.getEnchantmentLevel(BaseEnchantment.bowLoot, stack);
     }
 
     /**
      * The "bow loot" enchantment effect: Adds to each stack size the enchantment level
      *
-     * @param bow   the stack to check for the enchantment
+     * @param lvl   the "bow loot" enchantment level
      * @param drops to add drops to
-     * @return true if the stack is enchanted with "bow loot"
      */
-    private boolean addLootFromEnchant(ItemStack bow, List<EntityItem> drops) {
-        int lvl = EnchantmentHelper.getEnchantmentLevel(BaseEnchantment.bowLoot, bow);
-        if (lvl > 0) {
-            ItemStack drop;
-            for (EntityItem items : drops) {
-                drop = items.getEntityItem();
-                if (drop != null && drop.getMaxStackSize() >= drop.stackSize + lvl) {
-                    drop.stackSize += lvl;
-                }
+    private static void addLootFromEnchant(int lvl, List<EntityItem> drops) {
+        for (final EntityItem items : drops) {
+            final ItemStack drop = items.getEntityItem();
+            if (drop != null && drop.getMaxStackSize() >= drop.stackSize + lvl) {
+                drop.stackSize += lvl;
             }
-            return true;
         }
-        return false;
     }
 }
