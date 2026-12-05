@@ -91,70 +91,74 @@ public class BattlegearInGameGUI extends Gui {
 
     public void renderQuiverBar(ItemStack quiver, float frame, int xOffset, int yOffset) {
         if (ClientProxy.dashboardLoaded && !DashboardHud.beginQuiver(quiver)) return;
-        yOffset++;
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.renderEngine.bindTexture(resourceLocation);
+        try {
+            yOffset++;
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.renderEngine.bindTexture(resourceLocation);
 
-        int maxSlots = ((IArrowContainer2) quiver.getItem()).getSlotCount(quiver) * 10;
+            int maxSlots = ((IArrowContainer2) quiver.getItem()).getSlotCount(quiver) * 10;
 
-        drawTexturedModalRect(xOffset - (1 + maxSlots), yOffset, 0, 0, 1 + maxSlots, SLOT_H);
-        drawTexturedModalRect(xOffset, yOffset, 182 - (1 + maxSlots), 0, 1 + maxSlots, SLOT_H);
+            drawTexturedModalRect(xOffset - (1 + maxSlots), yOffset, 0, 0, 1 + maxSlots, SLOT_H);
+            drawTexturedModalRect(xOffset, yOffset, 182 - (1 + maxSlots), 0, 1 + maxSlots, SLOT_H);
 
-        int selectedSlot = ((IArrowContainer2) quiver.getItem()).getSelectedSlot(quiver);
+            int selectedSlot = ((IArrowContainer2) quiver.getItem()).getSelectedSlot(quiver);
 
-        drawTexturedModalRect(xOffset - (2 + maxSlots) + 20 * selectedSlot, yOffset - 1, 0, 22, 24, SLOT_H);
+            drawTexturedModalRect(xOffset - (2 + maxSlots) + 20 * selectedSlot, yOffset - 1, 0, 22, 24, SLOT_H);
 
-        GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-        RenderHelper.enableGUIStandardItemLighting();
+            GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+            RenderHelper.enableGUIStandardItemLighting();
 
-        for (int i = 0; i < maxSlots / 10; ++i) {
-            int x = xOffset - (1 + maxSlots) + i * 20 + 3;
-            renderStackAt(x, yOffset + 3, ((IArrowContainer2) quiver.getItem()).getStackInSlot(quiver, i), frame);
+            for (int i = 0; i < maxSlots / 10; ++i) {
+                int x = xOffset - (1 + maxSlots) + i * 20 + 3;
+                renderStackAt(x, yOffset + 3, ((IArrowContainer2) quiver.getItem()).getStackInSlot(quiver, i), frame);
+            }
+        } finally {
+            RenderHelper.disableStandardItemLighting();
+            GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+            GL11.glDisable(GL11.GL_BLEND);
+            if (ClientProxy.dashboardLoaded) DashboardHud.endRender();
         }
-
-        RenderHelper.disableStandardItemLighting();
-        GL11.glDisable(GL12.GL_RESCALE_NORMAL);
-        GL11.glDisable(GL11.GL_BLEND);
-        if (ClientProxy.dashboardLoaded) DashboardHud.endRender();
     }
 
     public void renderBlockBar(int x, int y) {
         if (ClientProxy.dashboardLoaded && !DashboardHud.beginShieldBar()) return;
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.renderEngine.bindTexture(resourceLocationShield);
+        try {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.renderEngine.bindTexture(resourceLocationShield);
 
-        if (mc.thePlayer != null) {
-            if (mc.thePlayer.capabilities.isCreativeMode) {
-                if (mc.thePlayer.isRidingHorse()) {
-                    y -= 5;
-                }
-            } else {
-                y -= 16;
-                if (mc.thePlayer.isRidingHorse() || mc.thePlayer.getAir() < 300
-                        || ForgeHooks.getTotalArmorValue(mc.thePlayer) > 0) {
-                    y -= 10;
+            if (mc.thePlayer != null) {
+                if (mc.thePlayer.capabilities.isCreativeMode) {
+                    if (mc.thePlayer.isRidingHorse()) {
+                        y -= 5;
+                    }
+                } else {
+                    y -= 16;
+                    if (mc.thePlayer.isRidingHorse() || mc.thePlayer.getAir() < 300
+                            || ForgeHooks.getTotalArmorValue(mc.thePlayer) > 0) {
+                        y -= 10;
+                    }
                 }
             }
-        }
 
-        this.drawTexturedModalRect(x, y, 0, 0, 182, 9);
+            this.drawTexturedModalRect(x, y, 0, 0, 182, 9);
 
-        float[] colour = COLOUR_DEFAULT;
-        if (BattlegearClientTickHandeler.getBlockTime() < 0.33F) {
-            colour = COLOUR_RED;
+            float[] colour = COLOUR_DEFAULT;
+            if (BattlegearClientTickHandeler.getBlockTime() < 0.33F) {
+                colour = COLOUR_RED;
+            }
+            if (BattlegearClientTickHandeler.getFlashTimer() > 0 && (System.currentTimeMillis() / 250) % 2 == 0) {
+                colour = COLOUR_YELLOW;
+            }
+            GL11.glColor3f(colour[0], colour[1], colour[2]);
+            this.drawTexturedModalRect(x, y, 0, 9, (int) (182 * BattlegearClientTickHandeler.getBlockTime()), 9);
+        } finally {
+            GL11.glDisable(GL11.GL_BLEND);
+            if (ClientProxy.dashboardLoaded) DashboardHud.endRender();
         }
-        if (BattlegearClientTickHandeler.getFlashTimer() > 0 && (System.currentTimeMillis() / 250) % 2 == 0) {
-            colour = COLOUR_YELLOW;
-        }
-        GL11.glColor3f(colour[0], colour[1], colour[2]);
-        this.drawTexturedModalRect(x, y, 0, 9, (int) (182 * BattlegearClientTickHandeler.getBlockTime()), 9);
-
-        GL11.glDisable(GL11.GL_BLEND);
-        if (ClientProxy.dashboardLoaded) DashboardHud.endRender();
     }
 
     private void renderStackAt(int x, int y, ItemStack itemstack, float frame) {
