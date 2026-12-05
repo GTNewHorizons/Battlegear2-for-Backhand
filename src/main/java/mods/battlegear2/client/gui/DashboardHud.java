@@ -96,12 +96,12 @@ public final class DashboardHud {
                 SHIELD_BAR_HEIGHT);
     }
 
-    /** One pixel wider and taller than the bar, for the selected slot's frame. */
+    /** One pixel wider and taller than the bar, for the selected slot's frame, which starts at the offset. */
     private static HudBounds getQuiverBounds(int screenWidth, int screenHeight) {
         int halfWidth = getQuiverHalfWidth();
         return new HudBounds(
                 screenWidth / 2 + BattlegearConfig.quiverBarOffset[0] - halfWidth - 1,
-                BattlegearConfig.quiverBarOffset[1] - 1,
+                BattlegearConfig.quiverBarOffset[1],
                 halfWidth * 2 + 2,
                 BattlegearInGameGUI.SLOT_H + 1);
     }

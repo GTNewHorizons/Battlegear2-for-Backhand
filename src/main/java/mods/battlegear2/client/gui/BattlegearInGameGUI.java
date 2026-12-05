@@ -91,6 +91,7 @@ public class BattlegearInGameGUI extends Gui {
 
     public void renderQuiverBar(ItemStack quiver, float frame, int xOffset, int yOffset) {
         if (ClientProxy.dashboardLoaded && !DashboardHud.beginQuiver(quiver)) return;
+        yOffset++;
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
