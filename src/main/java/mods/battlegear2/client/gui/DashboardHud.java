@@ -18,6 +18,7 @@ import com.gtnewhorizons.dashboard.api.HudRegistry;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import mods.battlegear2.api.quiver.IArrowContainer2;
 import mods.battlegear2.utils.BattlegearConfig;
 
 /**
@@ -29,23 +30,18 @@ public final class DashboardHud {
 
     private static final int SHIELD_BAR_WIDTH = 182;
     private static final int SHIELD_BAR_HEIGHT = 9;
-    private static final int QUIVER_SLOTS = 4;
-    private static final int QUIVER_HALF_WIDTH = 1 + QUIVER_SLOTS * 10;
+    private static final int FALLBACK_QUIVER_SLOTS = 4;
 
     private static final HudElement SHIELD_BAR = new HudElement(
             "battlegear2:shield_bar",
             DashboardHud::getShieldBarBounds);
 
-    /** One pixel wider and taller than the bar, for the selected slot's frame. */
-    private static final HudElement QUIVER = new HudElement(
-            "battlegear2:quiver",
-            (screenWidth, screenHeight) -> new HudBounds(
-                    screenWidth / 2 + BattlegearConfig.quiverBarOffset[0] - QUIVER_HALF_WIDTH - 1,
-                    BattlegearConfig.quiverBarOffset[1] - 1,
-                    QUIVER_HALF_WIDTH * 2 + 2,
-                    BattlegearInGameGUI.SLOT_H + 1));
+    private static final HudElement QUIVER = new HudElement("battlegear2:quiver", DashboardHud::getQuiverBounds);
 
     private static final Gui GUI = new Gui();
+
+    private static int shownQuiverSlots;
+    private static ItemStack sampleQuiver;
 
     private DashboardHud() {}
 
@@ -66,7 +62,8 @@ public final class DashboardHud {
         return HudRegistry.beginRender(SHIELD_BAR);
     }
 
-    static boolean beginQuiver() {
+    static boolean beginQuiver(ItemStack quiver) {
+        shownQuiverSlots = ((IArrowContainer2) quiver.getItem()).getSlotCount(quiver);
         return HudRegistry.beginRender(QUIVER);
     }
 
@@ -99,6 +96,34 @@ public final class DashboardHud {
                 SHIELD_BAR_HEIGHT);
     }
 
+    /** One pixel wider and taller than the bar, for the selected slot's frame. */
+    private static HudBounds getQuiverBounds(int screenWidth, int screenHeight) {
+        int halfWidth = getQuiverHalfWidth();
+        return new HudBounds(
+                screenWidth / 2 + BattlegearConfig.quiverBarOffset[0] - halfWidth - 1,
+                BattlegearConfig.quiverBarOffset[1] - 1,
+                halfWidth * 2 + 2,
+                BattlegearInGameGUI.SLOT_H + 1);
+    }
+
+    /** Like the bar, 20 pixels per slot plus the edge, for the shown quiver or the sample. */
+    private static int getQuiverHalfWidth() {
+        return 1 + getQuiverSlots() * 10;
+    }
+
+    private static int getQuiverSlots() {
+        if (QUIVER.isCurrentlyShowing()) {
+            return shownQuiverSlots;
+        }
+        if (BattlegearConfig.quiver == null) {
+            return FALLBACK_QUIVER_SLOTS;
+        }
+        if (sampleQuiver == null) {
+            sampleQuiver = new ItemStack(BattlegearConfig.quiver);
+        }
+        return ((IArrowContainer2) BattlegearConfig.quiver).getSlotCount(sampleQuiver);
+    }
+
     /** The bar two thirds full, in its normal color. */
     private static void drawShieldBarPreview(int screenWidth, int screenHeight) {
         HudBounds bounds = getShieldBarBounds(screenWidth, screenHeight);
@@ -120,22 +145,17 @@ public final class DashboardHud {
     /** The two ends of the hotbar texture with the first slot selected, holding arrows. */
     private static void drawQuiverPreview(HudBounds bounds) {
         Minecraft mc = Minecraft.getMinecraft();
-        int centerX = bounds.x + 1 + QUIVER_HALF_WIDTH;
+        int halfWidth = getQuiverHalfWidth();
+        int centerX = bounds.x + 1 + halfWidth;
         int y = bounds.y + 1;
         bindTexture(BattlegearInGameGUI.resourceLocation);
-        GUI.drawTexturedModalRect(centerX - QUIVER_HALF_WIDTH, y, 0, 0, QUIVER_HALF_WIDTH, BattlegearInGameGUI.SLOT_H);
-        GUI.drawTexturedModalRect(
-                centerX,
-                y,
-                182 - QUIVER_HALF_WIDTH,
-                0,
-                QUIVER_HALF_WIDTH,
-                BattlegearInGameGUI.SLOT_H);
+        GUI.drawTexturedModalRect(centerX - halfWidth, y, 0, 0, halfWidth, BattlegearInGameGUI.SLOT_H);
+        GUI.drawTexturedModalRect(centerX, y, 182 - halfWidth, 0, halfWidth, BattlegearInGameGUI.SLOT_H);
         GUI.drawTexturedModalRect(bounds.x, bounds.y, 0, 22, 24, BattlegearInGameGUI.SLOT_H);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         RenderHelper.enableGUIStandardItemLighting();
         ItemStack arrows = new ItemStack(Items.arrow, 64);
-        int itemX = centerX - QUIVER_HALF_WIDTH + 3;
+        int itemX = centerX - halfWidth + 3;
         BattlegearInGameGUI.itemRenderer
                 .renderItemAndEffectIntoGUI(mc.fontRenderer, mc.renderEngine, arrows, itemX, y + 3);
         BattlegearInGameGUI.itemRenderer
