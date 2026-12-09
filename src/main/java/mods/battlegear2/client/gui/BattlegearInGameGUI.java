@@ -89,9 +89,15 @@ public class BattlegearInGameGUI extends Gui {
         }
     }
 
+    private boolean usesDashboard() {
+        return ClientProxy.dashboardLoaded && !(mc.currentScreen instanceof BattlegearFakeGUI);
+    }
+
     public void renderQuiverBar(ItemStack quiver, float frame, int xOffset, int yOffset) {
-        if (ClientProxy.dashboardLoaded && !DashboardHud.beginQuiver(quiver)) return;
+        boolean dashboard = usesDashboard();
+        if (dashboard && !DashboardHud.beginQuiver(quiver)) return;
         try {
+            // The selected slot's frame is drawn 1px higher, which was off screen at the top
             yOffset++;
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -118,12 +124,13 @@ public class BattlegearInGameGUI extends Gui {
             RenderHelper.disableStandardItemLighting();
             GL11.glDisable(GL12.GL_RESCALE_NORMAL);
             GL11.glDisable(GL11.GL_BLEND);
-            if (ClientProxy.dashboardLoaded) DashboardHud.endRender();
+            if (dashboard) DashboardHud.endRender();
         }
     }
 
     public void renderBlockBar(int x, int y) {
-        if (ClientProxy.dashboardLoaded && !DashboardHud.beginShieldBar()) return;
+        boolean dashboard = usesDashboard();
+        if (dashboard && !DashboardHud.beginShieldBar()) return;
         try {
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -157,7 +164,7 @@ public class BattlegearInGameGUI extends Gui {
             this.drawTexturedModalRect(x, y, 0, 9, (int) (182 * BattlegearClientTickHandeler.getBlockTime()), 9);
         } finally {
             GL11.glDisable(GL11.GL_BLEND);
-            if (ClientProxy.dashboardLoaded) DashboardHud.endRender();
+            if (dashboard) DashboardHud.endRender();
         }
     }
 
