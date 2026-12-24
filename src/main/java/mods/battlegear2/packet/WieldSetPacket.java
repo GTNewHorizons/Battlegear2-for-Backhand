@@ -37,9 +37,12 @@ public class WieldSetPacket extends AbstractMBPacket {
 
     @Override
     public void process(ByteBuf in, EntityPlayer player) {
+        if (!player.worldObj.isRemote) {
+            return;
+        }
         type = ByteBufUtils.readUTF8String(in);
         stack = ByteBufUtils.readItemStack(in);
-        if (stack != null && player.worldObj.isRemote) {
+        if (stack != null) {
             WeaponRegistry.Wield.valueOf(type).setUsable(stack);
         }
     }
