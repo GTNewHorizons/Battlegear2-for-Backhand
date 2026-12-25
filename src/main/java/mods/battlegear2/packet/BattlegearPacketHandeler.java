@@ -22,7 +22,6 @@ public final class BattlegearPacketHandeler {
 
     public BattlegearPacketHandeler() {
         map.put(BattlegearAnimationPacket.packetName, new BattlegearAnimationPacket());
-        map.put(BattlegearBannerPacket.packetName, new BattlegearBannerPacket());
         map.put(BattlegearChangeHeraldryPacket.packetName, new BattlegearChangeHeraldryPacket());
         map.put(BattlegearGUIPacket.packetName, new BattlegearGUIPacket());
         map.put(BattlegearShieldBlockPacket.packetName, new BattlegearShieldBlockPacket());
