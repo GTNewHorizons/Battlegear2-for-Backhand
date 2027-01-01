@@ -18,5 +18,7 @@ public interface IArrowDisplay {
 
     public int getArrowCount(ItemStack stack);
 
-    public boolean isDisabled(ItemStack stack);
+    public default boolean isDisabled(ItemStack stack) {
+        return false;
+    }
 }
